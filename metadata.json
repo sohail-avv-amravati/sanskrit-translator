@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Firebase Auth UID)
+// Fields:
+//   - uid: string (required) - Firebase Auth UID
+//   - email: string (required) - User email
+//   - points: number (required) - Total points earned
+//   - lastChallengeDate: string (optional) - YYYY-MM-DD
+//   - createdAt: string (optional) - ISO timestamp
+//
+// Collection: challenges
+// Document ID: {date} (YYYY-MM-DD)
+// Fields:
+//   - date: string (required) - YYYY-MM-DD
+//   - sanskritWord: string (required)
+//   - correctTranslation: string (required)
+//   - transliteration: string (required)
+//   - example: string (optional)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "sohail20060501@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'points', 'lastChallengeDate', 'createdAt', 'role']) &&
+             data.uid is string && 
+             data.email is string && 
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             data.points is number &&
+             data.points >= 0 &&
+             (!('lastChallengeDate' in data) || data.lastChallengeDate is string) &&
+             (!('createdAt' in data) || data.createdAt is string) &&
+             (!('role' in data) || data.role in ['user', 'admin']);
+    }
+
+    function isValidChallenge(data) {
+      // Allow extra fields that might be returned by LLM but ensure core fields are present
+      return data.keys().hasAll(['date', 'sanskritWord', 'correctTranslation', 'transliteration']) &&
+             data.date is string &&
+             data.sanskritWord is string &&
+             data.correctTranslation is string &&
+             data.transliteration is string &&
+             (!('example' in data) || data.example is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      allow create: if isOwner(userId) && 
+                      isValidUser(request.resource.data) &&
+                      request.resource.data.points == 0 &&
+                      request.resource.data.role == 'user'; // Default to user role
+      
+      allow update: if isAuthenticated() && 
+                      isValidUser(request.resource.data) &&
+                      (
+                        (isOwner(userId) && 
+                         request.resource.data.uid == resource.data.uid &&
+                         request.resource.data.email == resource.data.email &&
+                         request.resource.data.role == resource.data.role && // Cannot change own role
+                         (request.resource.data.points == resource.data.points || 
+                          request.resource.data.points == resource.data.points + 10)) ||
+                        isAdmin()
+                      );
+
+      match /history/{historyId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && 
+                        request.resource.data.keys().hasAll(['originalText', 'sanskritTranslation', 'timestamp']) &&
+                        request.resource.data.originalText is string &&
+                        request.resource.data.sanskritTranslation is string &&
+                        request.resource.data.timestamp is number;
+        allow update, delete: if false; // History is immutable
+      }
+    }
+
+    match /challenges/{date} {
+      // Challenges are publicly readable but only writable by authenticated users (to bootstrap)
+      // In a real app, this would be admin-only.
+      allow get, list: if true;
+      allow create: if isAuthenticated() && isValidChallenge(request.resource.data);
+      allow update: if false; // Challenges are immutable once set
+    }
+  }
+}

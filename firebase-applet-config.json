@@ -1,0 +1,19 @@
+# GEMINI_API_KEY: Required for Gemini AI API calls.
+# AI Studio automatically injects this at runtime from user secrets.
+# For Vercel/Vite, use VITE_GEMINI_API_KEY.
+VITE_GEMINI_API_KEY="your_gemini_api_key_here"
+GEMINI_API_KEY="your_gemini_api_key_here"
+
+# Firebase Configuration
+VITE_FIREBASE_API_KEY="AIzaSyCA5kTYhNa_NHvoXC1Pzmf7aSGCu4M2vE0"
+VITE_FIREBASE_AUTH_DOMAIN="gen-lang-client-0696468272.firebaseapp.com"
+VITE_FIREBASE_PROJECT_ID="gen-lang-client-0696468272"
+VITE_FIREBASE_STORAGE_BUCKET="gen-lang-client-0696468272.firebasestorage.app"
+VITE_FIREBASE_MESSAGING_SENDER_ID="136873838556"
+VITE_FIREBASE_APP_ID="1:136873838556:web:70703c5c76c0a5bd5fb119"
+VITE_FIREBASE_DATABASE_ID="ai-studio-f898d6ac-ceae-49c3-ac84-02f325163674" # Optional: only if using a named database
+
+# APP_URL: The URL where this applet is hosted.
+# AI Studio automatically injects this at runtime with the Cloud Run service URL.
+# Used for self-referential links, OAuth callbacks, and API endpoints.
+APP_URL="MY_APP_URL"

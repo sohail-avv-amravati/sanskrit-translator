@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user points and basic profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "User email" },
+        "displayName": { "type": "string", "description": "User's chosen name" },
+        "points": { "type": "integer", "description": "Total points earned" },
+        "lastChallengeDate": { "type": "string", "description": "ISO date of the last completed challenge" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email", "points", "role"]
+    },
+    "Challenge": {
+      "title": "Daily Challenge",
+      "description": "Stores the word of the day for a specific date.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "YYYY-MM-DD" },
+        "sanskritWord": { "type": "string" },
+        "correctTranslation": { "type": "string" },
+        "transliteration": { "type": "string" }
+      },
+      "required": ["date", "sanskritWord", "correctTranslation", "transliteration"]
+    },
+    "History": {
+      "title": "Translation History",
+      "description": "Stores a single translation history item for a user.",
+      "type": "object",
+      "properties": {
+        "originalText": { "type": "string" },
+        "detectedLanguage": { "type": "string" },
+        "sanskritTranslation": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "pronunciationGuide": { "type": "string" },
+        "meaning": { "type": "string" },
+        "meaningInInputLang": { "type": "string" },
+        "timestamp": { "type": "integer" }
+      },
+      "required": ["originalText", "sanskritTranslation", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "users/{userId}/history/{historyId}": {
+      "schema": "History",
+      "description": "User translation history"
+    },
+    "challenges/{date}": {
+      "schema": "Challenge",
+      "description": "Daily challenges"
+    }
+  }
+}
